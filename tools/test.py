@@ -45,7 +45,18 @@ show = lambda now_, rows_, **c: render(now_, rows_, c)[1]
 check(show(NOW, [PAY, TRIP]), ["SAT", "19", "Payment", "All day", "MON", "21", "Trip", "Until Wed, Dec 23 · Lodge"],
       "no row for today when nothing is scheduled")
 check(show(NOW, [CALL, PAY], calendars=BOTH)[:4], ["THU", "17", "Call", "Now until 1:30 PM"], "an event going on shows")
-check(show(D(2026, 12, 17, 13, 30), [CALL, PAY], calendars=BOTH)[0], "SAT", "it leaves the minute it ends")
+check(show(D(2026, 12, 17, 13, 30), [CALL, PAY], calendars=BOTH)[:4], ["THU", "17", "Call", "12:30 PM – 1:30 PM"],
+      "an ended event stays for the rest of its day, with its times")
+check(show(D(2026, 12, 17, 23, 59), [CALL, PAY], calendars=BOTH)[2], "Call", "until the last minute of the day")
+check(show(D(2026, 12, 18, 0, 0), [CALL, PAY], calendars=BOTH)[0], "SAT", "and is gone at midnight")
+check(show(D(2026, 12, 17, 13, 30), [CALL, PAY], calendars=BOTH, keep_past=False)[0], "SAT",
+      "with Keep today's ended events off, it leaves the minute it ends")
+faded = lambda now_, **c: render(now_, [CALL], {"calendars": BOTH, **c})[0]
+check(("rgba(123,63,181,0.0875)" in faded(D(2026, 12, 17, 13, 30)), "rgba(123,63,181,0.25)" in faded(NOW)), (True, True),
+      "an ended event's tint is faded, one going on is not")
+check("color:rgba(28,27,31,0.45)" in faded(D(2026, 12, 17, 13, 30)), True, "and so is its title")
+check("color:rgba(28,27,31,0.45)" in faded(NOW), False, "but not while it is going on")
+check("rgba(123,63,181,0.3)" in faded(D(2026, 12, 17, 13, 30), row_style="solid"), True, "a solid row fades too")
 check(show(D(2026, 12, 19, 23, 59), [PAY])[:3], ["SAT", "19", "Payment"], "an all day event stays through its day")
 check(show(D(2026, 12, 20, 0, 0), [PAY]), ["Nothing coming up"], "and is gone at midnight")
 check(show(D(2026, 12, 22, 8), [TRIP])[:4], ["TUE", "22", "Trip", "Until Wed, Dec 23 · Lodge"], "a trip under way counts as today")

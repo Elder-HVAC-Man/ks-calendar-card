@@ -97,6 +97,8 @@ public final class CalendarCardTest {
         Map<?, ?> range = CalendarCard.map(work.message.get("service_data"));
         long end = Event.millis((String) range.get("end_date_time"));
         assert end == Event.startOfDay(System.currentTimeMillis(), 30) : range;
+        long start = Event.millis((String) range.get("start_date_time"));
+        assert start == Event.startOfDay(System.currentTimeMillis(), 0) : range;
 
         work.answer(event("Late", "2026-12-19T10:00:00-06:00", "2026-12-19T11:00:00-06:00"),
             event("Broken", "soon", "later"), event("", "2026-12-19", "2026-12-20"));

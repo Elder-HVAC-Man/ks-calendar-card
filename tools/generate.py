@@ -5,14 +5,15 @@
 The Java code publishes every event as data.cal, soonest first. Everything a
 card setting changes is worked out here in the template, so the card editor's
 preview follows each setting at once. An event leaves the list the minute it
-ends (the template reads `now`, so the card redraws each minute), and a day
-with nothing left has no row at all.
+ends (the template reads `now`, so the card redraws each minute), unless it
+ended today: then it stays, faded, until midnight ("Keep today's ended events").
+A day with nothing left has no row at all.
 """
 import json
 import pathlib
 
 OUT = pathlib.Path(__file__).resolve().parents[1]
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 DAY = "'yyyy-MM-dd'"
 SIZE = "clamp(config.size ?? 18, 10, 48)"
@@ -33,14 +34,18 @@ root_let = {
     # The card's own calendars, else the ones the kiosk shows.
     "source": "=len(config.calendars ?? []) > 0 ? config.calendars : filter(calendars ?? [], c => !c.hidden)",
     # Midnight after the last day. A minute less, as `now` is read to the minute.
+    "midnight": "=now.ms - (now.hour * 60 + now.minute) * 60000",
     "until": "=now.ms - (now.hour * 60 + now.minute + 1) * 60000 + clamp(config.days ?? 7, 1, 60) * 86400000",
-    "rows": ("=slice(filter(data.cal.events ?? [], e => e.end > now.ms && e.start < until"
+    "rows": ("=slice(filter(data.cal.events ?? [], e => (e.end > now.ms || ((config.keep_past ?? true) && !e.all_day && e.end > midnight))"
+             " && e.start < until"
              " && any(source, c => c.entity == e.cal)), 0, clamp(config.events ?? 4, 1, 20))"),
     "failed": "=filter(source, c => contains(data.cal.errors ?? [], c.entity))",
 }
 
 row_let = {
     "day": f"={shown_day('item')}",
+    # Ended earlier today, and kept: drawn faded.
+    "done": "=item.end <= now.ms",
     "first": f"=index == 0 || {shown_day('rows[index - 1]')} != day",
     "calendar": "=find(source, c => c.entity == item.cal)",
     "kiosk_calendar": "=find(calendars ?? [], c => c.entity == item.cal)",
@@ -51,11 +56,13 @@ row_let = {
     "by_day": f"={json.dumps(WEEKDAYS)}[(day == today ? now.weekday : item.weekday) - 1]",
     "color": ("=(len(rule.color ?? '') > 0 && lower(rule.color) != '#ffffff') ? rule.color"
               " : (config.color_by == 'day' ? by_day : own)"),
-    "ink": "=config.text_color ?? (style == 'solid' ? '#ffffff' : skin.text)",
-    "soft": "=config.text_color ?? (style == 'solid' ? '#ffffff' : skin.muted)",
+    "ink": ("=done ? alpha(config.text_color ?? skin.text, 0.45)"
+            " : (config.text_color ?? (style == 'solid' ? '#ffffff' : skin.text))"),
+    "soft": ("=done ? alpha(config.text_color ?? skin.muted, 0.6)"
+             " : (config.text_color ?? (style == 'solid' ? '#ffffff' : skin.muted))"),
     "last": f"=date(item.end - 1, {DAY})",
     "when": ("=item.all_day ? (last != day ? 'Until ' + date(item.end - 1, 'EEE, MMM d') : 'All day')"
-             " : (item.start <= now.ms ? 'Now until ' + (last != day ? date(item.end, 'EEE') + ' ' : '') + time(item.end)"
+             " : (item.start <= now.ms && !done ? 'Now until ' + (last != day ? date(item.end, 'EEE') + ' ' : '') + time(item.end)"
              " : time(item.start) + ((config.show_end ?? true) && item.end > item.start"
              " ? ' – ' + (last != day ? date(item.end, 'EEE') + ' ' : '') + time(item.end) : ''))"),
     "where": "=(config.show_location ?? true) ? item.location : ''",
@@ -85,12 +92,13 @@ date_badge = {"type": "box", "width": date_badge.pop("width"), "visible": "=layo
 event_box = {
     "type": "box", "flex": 1, "radius": 10, "clip": True,
     "padding": "=style == 'bar' ? 2 : 8",
-    "fill": ("=style == 'solid' ? color : (style == 'tint' ? alpha(color, clamp(config.strength ?? 25, 5, 80) / 100)"
+    "fill": ("=style == 'solid' ? (done ? alpha(color, 0.3) : color)"
+             " : (style == 'tint' ? alpha(color, clamp(config.strength ?? 25, 5, 80) / 100 * (done ? 0.35 : 1))"
              " : alpha(color, 0))"),
     "child": {
         "type": "row", "gap": 10, "align": "center",
         "children": [
-            {"type": "box", "visible": "=style != 'solid'", "width": 5, "radius": 3, "fill": "=color",
+            {"type": "box", "visible": "=style != 'solid'", "width": 5, "radius": 3, "fill": "=done ? alpha(color, 0.35) : color",
              "height": "=layout == 'compact' ? round(size * 1.3) : round(size * 1.3 + detail * 1.3)"},
             {"type": "text", "visible": "=layout == 'compact'", "max_lines": 1, "size": "=detail", "weight": "bold",
              "color": "=ink", "text": "=day == today ? 'Today' : (day == tomorrow ? 'Tmrw' : date(item.start, 'EEE d'))"},
@@ -151,7 +159,7 @@ manifest = {
     "minAppVersion": "2026.12.22",
     "entryClass": "io.github.elderhvacman.calendarcard.CalendarCard",
     "description": ("Upcoming events from one or more Home Assistant calendars in color coded rows, by calendar, "
-                    "weekday or words in the title. Ended events and empty days leave the card by themselves."),
+                    "weekday or words in the title. Today's ended events stay, faded, until midnight; empty days leave the card."),
     "author": "Elder-HVAC-Man",
     "license": "MIT",
     "icon": "icon.png",
@@ -161,7 +169,7 @@ manifest = {
     "dashboard": {"cards": [{
         "key": "calendar",
         "name": "Color Calendar",
-        "description": "Upcoming events in color coded rows. Ended events and empty days are left out.",
+        "description": "Upcoming events in color coded rows. Today's ended events stay faded; empty days are left out.",
         "icon": "mdi:calendar-text",
         "group": "information",
         "template": "cards/calendar.json",
@@ -188,6 +196,7 @@ manifest = {
             select("weight", "Title weight", "bold", ("medium", "Normal"), ("semibold", "Semibold"), ("bold", "Bold")),
             switch("bold_details", "Bold time and location", False),
             {"key": "text_color", "type": "color", "name": "Text color"},
+            switch("keep_past", "Keep today's ended events (faded)", True),
             switch("show_end", "Show the end time", True),
             switch("show_location", "Show the location", True),
             switch("show_calendar", "Show the calendar's name", False),

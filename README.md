@@ -1,7 +1,8 @@
 # Calendar Card
 
 A Kiosk Satellite native-dashboard card for the coming events of one or more Home
-Assistant calendars, in color coded rows. An event leaves the card the minute it ends,
+Assistant calendars, in color coded rows. An event that ended today stays on the card,
+faded, until midnight (or leaves the minute it ends, with **Keep today's ended events** off),
 and a day with nothing left has no row, so there is no "Nothing else today".
 
 Needs Kiosk Satellite 2026.12.22 or later and Android 8. Add it with **Add card > Color Calendar**.
@@ -22,6 +23,7 @@ Needs Kiosk Satellite 2026.12.22 or later and Android 8. Add it with **Add card 
 | Title weight | Bold |
 | Bold time and location | Off |
 | Text color | The skin's, or white on solid rows |
+| Keep today's ended events (faded) | On |
 | Show the end time, Show the location | On |
 | Show the calendar's name | Off |
 | Title | None |
@@ -34,7 +36,7 @@ White as a list row's color means "not set". The card is as tall as its rows
 ## What the code does
 
 It asks Home Assistant for events with `calendar.get_events`, through the kiosk's own
-connection, when a calendar changes and every five minutes. It only reads, changes
+connection, from midnight on, when a calendar changes and every five minutes. It only reads, changes
 nothing in Home Assistant and contacts nothing else.
 
 ## Development

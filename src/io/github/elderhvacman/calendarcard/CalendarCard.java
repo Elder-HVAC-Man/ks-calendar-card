@@ -165,7 +165,8 @@ public final class CalendarCard implements KioskPlugin {
         int span = Math.min(days, source.maxDays);
         long now = System.currentTimeMillis();
         Map<String, Object> range = new HashMap<>();
-        range.put("start_date_time", Event.iso(now));
+        // From midnight, so the card can keep today's ended events (faded) until the day is over.
+        range.put("start_date_time", Event.iso(Event.startOfDay(now, 0)));
         range.put("end_date_time", Event.iso(Event.startOfDay(now, span)));
         Map<String, Object> message = new HashMap<>();
         message.put("type", "call_service");

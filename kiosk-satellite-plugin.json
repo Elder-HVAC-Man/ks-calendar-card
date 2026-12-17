@@ -3,11 +3,11 @@
   "apiVersion": 1,
   "id": "ks-calendar-card",
   "name": "Calendar Card",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAndroidSdk": 26,
   "minAppVersion": "2026.12.22",
   "entryClass": "io.github.elderhvacman.calendarcard.CalendarCard",
-  "description": "Upcoming events from one or more Home Assistant calendars in color coded rows, by calendar, weekday or words in the title. Ended events and empty days leave the card by themselves.",
+  "description": "Upcoming events from one or more Home Assistant calendars in color coded rows, by calendar, weekday or words in the title. Today's ended events stay, faded, until midnight; empty days leave the card.",
   "author": "Elder-HVAC-Man",
   "license": "MIT",
   "icon": "icon.png",
@@ -23,7 +23,7 @@
       {
         "key": "calendar",
         "name": "Color Calendar",
-        "description": "Upcoming events in color coded rows. Ended events and empty days are left out.",
+        "description": "Upcoming events in color coded rows. Today's ended events stay faded; empty days are left out.",
         "icon": "mdi:calendar-text",
         "group": "information",
         "template": "cards/calendar.json",
@@ -214,6 +214,12 @@
             "key": "text_color",
             "type": "color",
             "name": "Text color"
+          },
+          {
+            "key": "keep_past",
+            "type": "switch",
+            "name": "Keep today's ended events (faded)",
+            "default": true
           },
           {
             "key": "show_end",
