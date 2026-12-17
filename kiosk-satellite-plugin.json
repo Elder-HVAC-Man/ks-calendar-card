@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "ks-calendar-card",
+  "name": "Calendar Card",
+  "version": "0.1.0",
+  "minAndroidSdk": 26,
+  "minAppVersion": "2026.12.22",
+  "entryClass": "io.github.elderhvacman.calendarcard.CalendarCard",
+  "description": "Upcoming events from one or more Home Assistant calendars in color coded rows, by calendar, weekday or words in the title. Ended events and empty days leave the card by themselves.",
+  "author": "Elder-HVAC-Man",
+  "license": "MIT",
+  "icon": "icon.png",
+  "capabilities": [
+    "dashboard.card",
+    "host.read",
+    "ha"
+  ],
+  "settings": [],
+  "commands": [],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "calendar",
+        "name": "Color Calendar",
+        "description": "Upcoming events in color coded rows. Ended events and empty days are left out.",
+        "icon": "mdi:calendar-text",
+        "group": "information",
+        "template": "cards/calendar.json",
+        "size": {
+          "columns": 12,
+          "rows": "auto"
+        },
+        "settings": [
+          {
+            "key": "calendars",
+            "type": "list",
+            "name": "Calendars (none: the kiosk's own)",
+            "addTitle": "Add calendar",
+            "maxItems": 16,
+            "row": {
+              "title": "entity",
+              "subtitle": "label"
+            },
+            "fields": [
+              {
+                "key": "entity",
+                "type": "entity",
+                "title": "Calendar",
+                "domains": [
+                  "calendar"
+                ],
+                "required": true
+              },
+              {
+                "key": "color",
+                "type": "color",
+                "title": "Color (white: the kiosk's color)"
+              },
+              {
+                "key": "label",
+                "type": "string",
+                "title": "Name"
+              }
+            ]
+          },
+          {
+            "key": "rules",
+            "type": "list",
+            "name": "Colors by word",
+            "addTitle": "Add word",
+            "maxItems": 24,
+            "row": {
+              "title": "text"
+            },
+            "fields": [
+              {
+                "key": "text",
+                "type": "string",
+                "title": "Word in the title or location",
+                "required": true
+              },
+              {
+                "key": "color",
+                "type": "color",
+                "title": "Color (white: no change)"
+              },
+              {
+                "key": "bold",
+                "type": "boolean",
+                "title": "Always bold"
+              }
+            ]
+          },
+          {
+            "key": "color_by",
+            "type": "select",
+            "name": "Color the other rows by",
+            "default": "calendar",
+            "options": [
+              {
+                "value": "calendar",
+                "label": "Calendar"
+              },
+              {
+                "value": "day",
+                "label": "Day of the week"
+              }
+            ]
+          },
+          {
+            "key": "layout",
+            "type": "select",
+            "name": "Layout",
+            "default": "agenda",
+            "options": [
+              {
+                "value": "agenda",
+                "label": "Agenda (date at the left)"
+              },
+              {
+                "value": "upnext",
+                "label": "Up next (day headings)"
+              },
+              {
+                "value": "compact",
+                "label": "Compact (one line each)"
+              }
+            ]
+          },
+          {
+            "key": "row_style",
+            "type": "select",
+            "name": "Row style",
+            "default": "tint",
+            "options": [
+              {
+                "value": "bar",
+                "label": "Color bar only"
+              },
+              {
+                "value": "tint",
+                "label": "Tinted row"
+              },
+              {
+                "value": "solid",
+                "label": "Solid row"
+              }
+            ]
+          },
+          {
+            "key": "strength",
+            "type": "number",
+            "name": "Tint strength (%)",
+            "min": 5,
+            "max": 80,
+            "step": 5,
+            "default": 25
+          },
+          {
+            "key": "days",
+            "type": "number",
+            "name": "Days ahead",
+            "min": 1,
+            "max": 60,
+            "step": 1,
+            "default": 7
+          },
+          {
+            "key": "events",
+            "type": "number",
+            "name": "Most events",
+            "min": 1,
+            "max": 20,
+            "step": 1,
+            "default": 4
+          },
+          {
+            "key": "size",
+            "type": "number",
+            "name": "Text size",
+            "min": 10,
+            "max": 48,
+            "step": 1,
+            "default": 18
+          },
+          {
+            "key": "weight",
+            "type": "select",
+            "name": "Title weight",
+            "default": "bold",
+            "options": [
+              {
+                "value": "medium",
+                "label": "Normal"
+              },
+              {
+                "value": "semibold",
+                "label": "Semibold"
+              },
+              {
+                "value": "bold",
+                "label": "Bold"
+              }
+            ]
+          },
+          {
+            "key": "bold_details",
+            "type": "switch",
+            "name": "Bold time and location",
+            "default": false
+          },
+          {
+            "key": "text_color",
+            "type": "color",
+            "name": "Text color"
+          },
+          {
+            "key": "show_end",
+            "type": "switch",
+            "name": "Show the end time",
+            "default": true
+          },
+          {
+            "key": "show_location",
+            "type": "switch",
+            "name": "Show the location",
+            "default": true
+          },
+          {
+            "key": "show_calendar",
+            "type": "switch",
+            "name": "Show the calendar's name",
+            "default": false
+          },
+          {
+            "key": "title",
+            "type": "text",
+            "name": "Title"
+          },
+          {
+            "key": "empty_text",
+            "type": "text",
+            "name": "Text when nothing is coming up",
+            "default": "Nothing coming up"
+          }
+        ]
+      }
+    ]
+  }
+}

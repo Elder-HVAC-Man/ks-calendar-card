@@ -1,0 +1,47 @@
+name: Release
+# Builds the plugin when a release is published and attaches the three files
+# Kiosk Satellite and Community Plugins expect. They must be uploaded by
+# GitHub Actions (github-actions[bot]): files attached by hand are refused.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check this runs on a release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "Run this workflow on a release tag, not a branch." >&2
+            exit 1
+          fi
+          gh release view "$GITHUB_REF_NAME"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android build tools
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Test
+        run: PYTHONIOENCODING=utf-8 python3 tools/test.py
+      - name: Build
+        run: python3 tools/build.py --android-platform 35 --version "${GITHUB_REF_NAME#v}"
+      - name: Attach plugin files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" \
+            dist/*.zip \
+            dist/*.zip.sha256 \
+            dist/kiosk-satellite-plugin.json --clobber
